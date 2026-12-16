@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Friend Match</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <h1>💌 Friend Match</h1>
+</header>
+<main>
+  <div class="card">
+    <p>A small matchmaking pool for our friend group. Enter the invite code someone gave you to get started.</p>
+    <label for="displayName">Your name</label>
+    <input type="text" id="displayName" placeholder="What should we call you?" />
+    <label for="inviteCode">Invite code</label>
+    <input type="text" id="inviteCode" placeholder="Enter the invite code" />
+    <button class="primary" id="enterBtn">Enter</button>
+    <p class="error" id="errorMsg"></p>
+  </div>
+  <p class="hint">No passwords here — this is a casual tool for a trusted friend group, not a public product. Don't share the invite code outside the group.</p>
+</main>
+<script type="module" src="js/index.js"></script>
+</body>
+</html>

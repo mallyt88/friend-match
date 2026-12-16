@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Recommend a friend — Friend Match</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <h1>💌 Friend Match</h1>
+  <nav class="site-nav"></nav>
+</header>
+<main>
+  <div class="card">
+    <h2>Recommend a friend</h2>
+    <p class="notice">Nothing here goes live until your friend personally reviews and approves it. Fill in what you know — they'll be able to edit anything before accepting.</p>
+
+    <label for="nickname">Their nickname</label>
+    <input type="text" id="nickname" />
+
+    <label for="age">Their age</label>
+    <input type="number" id="age" min="18" max="120" />
+
+    <label for="gender">Their gender</label>
+    <select id="gender">
+      <option value="woman">Woman</option>
+      <option value="man">Man</option>
+      <option value="nonbinary">Non-binary</option>
+      <option value="other">Other</option>
+    </select>
+
+    <label for="genderPreference">Who they'd be open to matching with</label>
+    <select id="genderPreference">
+      <option value="women">Women</option>
+      <option value="men">Men</option>
+      <option value="everyone">Everyone</option>
+    </select>
+
+    <label for="bio">A couple lines about them (why they'd be a good match)</label>
+    <textarea id="bio"></textarea>
+
+    <label>Interests (as best you know them)</label>
+    <div id="interestChips"></div>
+
+    <label>Values</label>
+    <div id="valueChips"></div>
+
+    <label>Lifestyle</label>
+    <div id="lifestyleChips"></div>
+
+    <label>Optional: a photo of them</label>
+    <input type="file" id="photoInput" accept="image/*" />
+    <p class="hint">They'll be asked to keep or replace this before anything goes live. Auto-deleted after 90 days either way.</p>
+
+    <button class="primary" id="submitBtn">Create draft + get approval link</button>
+    <p class="error" id="submitError"></p>
+  </div>
+
+  <div class="card" id="linkCard" style="display:none;">
+    <h3>Send this link to your friend</h3>
+    <input type="text" id="approvalLink" readonly onclick="this.select()" />
+    <p class="hint">They'll need to approve it before it's visible to anyone or used for matching. If they never respond, this draft (and any photo) is deleted automatically after 90 days.</p>
+  </div>
+
+  <div class="card">
+    <h3>Your pending nominations</h3>
+    <div id="myNominations"></div>
+  </div>
+</main>
+<script type="module" src="js/nominate.js"></script>
+</body>
+</html>

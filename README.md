@@ -1,0 +1,100 @@
+# Friend Match
+
+A small, just-for-fun matchmaking pool for a closed friend group. People fill in their
+own preferences, or a friend fills in a draft on their behalf — but nothing goes live
+until the actual person reviews and approves it. Ask "who's my best match?" to get a
+score out of 10 (no breakdown shown) and, if someone nominated the match, that friend's
+name as a go-between.
+
+This is a hobby project for a trusted group, not a public product — it deliberately
+favors low friction (no passwords, a single shared invite code) over hardened security.
+Don't point this at strangers on the internet.
+
+## What's here
+
+- Plain static HTML/CSS/JS frontend (no build step) — deployable straight to GitHub Pages.
+- A [Supabase](https://supabase.com) backend (Postgres + Auth + Storage + Edge Functions)
+  for everything that needs real data or a server-side API key.
+- Photos auto-delete after 90 days, along with every AI-generated guess made from them.
+
+## One-time setup
+
+### 1. Create the Supabase project
+1. Go to [supabase.com](https://supabase.com), sign up (free tier is enough), and create a new project.
+2. In **Project Settings → API**, copy the **Project URL** and the **anon public key**.
+3. Paste them into [`js/config.js`](js/config.js) in this repo.
+
+### 2. Run the schema
+1. In the Supabase dashboard, open **SQL Editor → New query**.
+2. Paste in the entire contents of [`supabase/schema.sql`](supabase/schema.sql) and run it.
+3. This creates all tables, Row Level Security policies, the private `photos` storage
+   bucket, and seeds one invite code: `FRIENDCIRCLE2026`. **Change this** (edit the
+   `insert into invites` line, or just update the row afterward) before sharing the link
+   with friends.
+
+### 3. Get a fresh Anthropic API key
+The photo-guess feature and the LLM nuance-scoring pass both call Claude. Get a current
+key from [console.anthropic.com](https://console.anthropic.com) (your existing one may
+have already expired).
+
+### 4. Deploy the Edge Functions
+Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from this folder:
+
+```powershell
+supabase login
+supabase link --project-ref YOUR-PROJECT-REF
+supabase secrets set ANTHROPIC_API_KEY=sk-ant-your-real-key
+supabase functions deploy compute-match
+supabase functions deploy analyze-photo
+supabase functions deploy purge-expired
+```
+
+### 5. Schedule the daily purge
+In the SQL Editor, run (replace the URL/key with your project's values — the
+`service_role` key is in Project Settings → API, keep it secret, never put it in the
+frontend):
+
+```sql
+select cron.schedule(
+  'purge-expired-daily',
+  '0 3 * * *', -- 3am UTC daily
+  $$
+  select net.http_post(
+    url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/purge-expired',
+    headers := jsonb_build_object('Authorization', 'Bearer YOUR-SERVICE-ROLE-KEY')
+  );
+  $$
+);
+```
+(This needs the `pg_cron` and `pg_net` extensions enabled — **Database → Extensions**
+in the dashboard.)
+
+### 6. Publish to GitHub Pages
+```powershell
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/friend-match.git
+git push -u origin main
+```
+Then in the GitHub repo: **Settings → Pages → Source: Deploy from branch → main / (root)**.
+
+## Trying it out
+
+1. Open the Pages URL, enter your name and the invite code.
+2. Fill in **My profile** (or go to **Recommend a friend** to draft one for someone else).
+3. If you nominated a friend, copy the approval link it gives you and send it to them —
+   their profile won't be visible or scored until they approve it there.
+4. Upload a photo from **My profile** to see the AI's tentative guess-tags; confirm or
+   remove each one (only confirmed tags count toward matching).
+5. Click **Who's my best match?** to get a score.
+
+## Known limitations (acceptable for a trusted friend-group hobby project, worth knowing)
+
+- The invite code is shared and not single-use — anyone who has it can join.
+- Row Level Security is deliberately permissive: any logged-in member can read any
+  profile's data, including another pending draft's `approve_code`. The friction-saving
+  trade-off here is real — don't use this for anything beyond a small trusted group.
+- There's no email/SMS delivery — approval links must be copied and sent manually.
+- AI photo guesses and the LLM nuance score are inherently approximate; treat them as
+  playful, not authoritative.

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>My Profile — Friend Match</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <h1>💌 Friend Match</h1>
+  <nav class="site-nav"></nav>
+</header>
+<main>
+  <div class="card">
+    <h2>My profile</h2>
+    <label for="nickname">Nickname</label>
+    <input type="text" id="nickname" placeholder="What should we call you?" />
+
+    <label for="age">Age</label>
+    <input type="number" id="age" min="18" max="120" />
+
+    <label for="gender">Your gender</label>
+    <select id="gender">
+      <option value="woman">Woman</option>
+      <option value="man">Man</option>
+      <option value="nonbinary">Non-binary</option>
+      <option value="other">Other</option>
+    </select>
+
+    <label for="genderPreference">Open to matching with</label>
+    <select id="genderPreference">
+      <option value="women">Women</option>
+      <option value="men">Men</option>
+      <option value="everyone">Everyone</option>
+    </select>
+
+    <label for="bio">A couple lines about you</label>
+    <textarea id="bio" placeholder="Tell future matches something real..."></textarea>
+
+    <label>Dealbreaker: acceptable age range for a match</label>
+    <div style="display:flex; gap:10px;">
+      <input type="number" id="minAge" min="18" max="120" placeholder="Min age" />
+      <input type="number" id="maxAge" min="18" max="120" placeholder="Max age" />
+    </div>
+
+    <label>Interests</label>
+    <div id="interestChips"></div>
+
+    <label>Values</label>
+    <div id="valueChips"></div>
+
+    <label>Lifestyle (click the ⚑ next to any that are dealbreakers for you)</label>
+    <div id="lifestyleChips"></div>
+
+    <button class="primary" id="saveBtn">Save profile</button>
+    <p class="error" id="saveError"></p>
+  </div>
+
+  <div class="card">
+    <h2>Photo</h2>
+    <p class="notice">Photos are automatically and permanently deleted after 90 days, along with any guesses the AI made from them. Only tags you confirm below are used for matching.</p>
+    <input type="file" id="photoInput" accept="image/*" />
+    <div id="photoStatus" class="hint"></div>
+    <div id="guessChips" style="margin-top: 14px;"></div>
+  </div>
+</main>
+<script type="module" src="js/profile.js"></script>
+</body>
+</html>

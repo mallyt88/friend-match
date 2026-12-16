@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Review your profile — Friend Match</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <h1>💌 Friend Match</h1>
+</header>
+<main>
+  <div id="nameGate" class="card">
+    <p>A friend recommended you for the Friend Match pool. Nothing is public yet — review what they entered first.</p>
+    <label for="displayName">Your name</label>
+    <input type="text" id="displayName" placeholder="What should we call you?" />
+    <button class="primary" id="continueBtn">Continue</button>
+  </div>
+
+  <div id="reviewForm" class="card" style="display:none;">
+    <h2>Review & edit your profile</h2>
+    <p class="notice">Edit anything below. Nothing is visible to anyone, and nothing is used for matching, until you click Approve at the bottom.</p>
+
+    <label for="nickname">Nickname</label>
+    <input type="text" id="nickname" />
+
+    <label for="age">Age</label>
+    <input type="number" id="age" min="18" max="120" />
+
+    <label for="gender">Your gender</label>
+    <select id="gender">
+      <option value="woman">Woman</option>
+      <option value="man">Man</option>
+      <option value="nonbinary">Non-binary</option>
+      <option value="other">Other</option>
+    </select>
+
+    <label for="genderPreference">Open to matching with</label>
+    <select id="genderPreference">
+      <option value="women">Women</option>
+      <option value="men">Men</option>
+      <option value="everyone">Everyone</option>
+    </select>
+
+    <label for="bio">A couple lines about you</label>
+    <textarea id="bio"></textarea>
+
+    <label>Dealbreaker: acceptable age range for a match</label>
+    <div style="display:flex; gap:10px;">
+      <input type="number" id="minAge" min="18" max="120" placeholder="Min age" />
+      <input type="number" id="maxAge" min="18" max="120" placeholder="Max age" />
+    </div>
+
+    <label>Interests</label>
+    <div id="interestChips"></div>
+
+    <label>Values</label>
+    <div id="valueChips"></div>
+
+    <label>Lifestyle (click ⚑ next to any that are dealbreakers for you)</label>
+    <div id="lifestyleChips"></div>
+
+    <label>Photo</label>
+    <div id="currentPhoto" class="hint"></div>
+    <input type="file" id="photoInput" accept="image/*" />
+    <p class="hint">Auto-deleted after 90 days, along with any AI guesses made from it.</p>
+
+    <button class="primary" id="approveBtn">Approve & join</button>
+    <button class="secondary" id="declineBtn">Decline / remove me</button>
+    <p class="error" id="approveError"></p>
+  </div>
+</main>
+<script type="module" src="js/approve.js"></script>
+</body>
+</html>

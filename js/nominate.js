@@ -1,0 +1,80 @@
+import { supabase } from "./supabaseClient.js";
+import { requireSession, renderNav, tagChipPicker } from "./app.js";
+
+const session = await requireSession();
+if (!session) throw new Error("no session");
+renderNav("nominate.html");
+
+const interestPicker = tagChipPicker(document.getElementById("interestChips"), "interest");
+const valuePicker = tagChipPicker(document.getElementById("valueChips"), "value");
+const lifestylePicker = tagChipPicker(document.getElementById("lifestyleChips"), "lifestyle");
+
+document.getElementById("submitBtn").onclick = async () => {
+  const submitError = document.getElementById("submitError");
+  submitError.textContent = "";
+
+  const nickname = document.getElementById("nickname").value.trim();
+  const age = parseInt(document.getElementById("age").value, 10);
+  const gender = document.getElementById("gender").value;
+  const genderPreference = document.getElementById("genderPreference").value;
+  const bio = document.getElementById("bio").value.trim();
+
+  if (!nickname || !age) {
+    submitError.textContent = "Nickname and age are required.";
+    return;
+  }
+
+  const { data: draft, error } = await supabase.from("profiles").insert({
+    nickname, age, gender, gender_preference: genderPreference, bio,
+    status: "pending_approval",
+    created_by: session.user.id
+  }).select().single();
+
+  if (error) { submitError.textContent = error.message; return; }
+
+  const rows = [
+    ...interestPicker.getSelected().map(tag => ({ profile_id: draft.id, category: "interest", tag })),
+    ...valuePicker.getSelected().map(tag => ({ profile_id: draft.id, category: "value", tag })),
+    ...lifestylePicker.getSelected().map(tag => ({ profile_id: draft.id, category: "lifestyle", tag }))
+  ];
+  if (rows.length) await supabase.from("profile_tags").insert(rows);
+
+  const photoFile = document.getElementById("photoInput").files[0];
+  if (photoFile) {
+    const path = `${draft.id}/${crypto.randomUUID()}.${photoFile.name.split(".").pop()}`;
+    const { error: uploadErr } = await supabase.storage.from("photos").upload(path, photoFile);
+    if (!uploadErr) {
+      await supabase.from("photos").insert({ profile_id: draft.id, storage_path: path });
+    }
+  }
+
+  const link = `${window.location.origin}${window.location.pathname.replace("nominate.html", "approve.html")}?code=${draft.approve_code}`;
+  document.getElementById("approvalLink").value = link;
+  document.getElementById("linkCard").style.display = "block";
+
+  loadMyNominations();
+};
+
+async function loadMyNominations() {
+  const container = document.getElementById("myNominations");
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, nickname, status, approve_code")
+    .eq("created_by", session.user.id)
+    .order("created_at", { ascending: false });
+
+  if (!data?.length) {
+    container.innerHTML = `<p class="muted">You haven't recommended anyone yet.</p>`;
+    return;
+  }
+
+  container.innerHTML = data.map(p => {
+    const link = `${window.location.origin}${window.location.pathname.replace("nominate.html", "approve.html")}?code=${p.approve_code}`;
+    return `<div style="margin-bottom:10px;">
+      <strong>${p.nickname}</strong> —
+      <span class="${p.status === 'active' ? '' : 'muted'}">${p.status === 'active' ? 'approved & live' : 'waiting on their approval'}</span>
+      ${p.status === 'active' ? '' : `<br/><input type="text" readonly value="${link}" onclick="this.select()" style="margin-top:4px;" />`}
+    </div>`;
+  }).join("");
+}
+loadMyNominations();

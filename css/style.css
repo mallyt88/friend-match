@@ -1,0 +1,187 @@
+:root {
+  --bg: #fdf6f8;
+  --card: #ffffff;
+  --ink: #2b2230;
+  --muted: #7a6f78;
+  --accent: #d9436f;
+  --accent-light: #f6d4de;
+  --border: #ecdfe4;
+  font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+header.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+header.site-header h1 {
+  font-size: 1.1rem;
+  margin: 0;
+  color: var(--accent);
+}
+
+nav.site-nav {
+  display: flex;
+  gap: 16px;
+}
+
+nav.site-nav a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+nav.site-nav a.active, nav.site-nav a:hover {
+  color: var(--accent);
+}
+
+main {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 20px 60px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 14px 0 6px;
+  font-size: 0.9rem;
+}
+
+input[type=text], input[type=number], textarea, select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+textarea { min-height: 80px; resize: vertical; }
+
+.hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+button.chip {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+button.chip.chip-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.dealbreaker-toggle {
+  font-size: 0.78rem;
+  margin-left: 6px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.dealbreaker-toggle.on { color: var(--accent); font-weight: 700; }
+
+button.primary {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 18px;
+}
+
+button.primary:hover { opacity: 0.92; }
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.score-display {
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--accent);
+  text-align: center;
+  margin: 10px 0;
+}
+
+.match-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.match-card img {
+  width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+  background: var(--accent-light);
+}
+
+.guess-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-light);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  margin: 4px 6px 0 0;
+}
+
+.guess-chip button { border: none; background: none; cursor: pointer; font-size: 0.8rem; }
+
+.notice {
+  background: var(--accent-light);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+.error { color: #b3261e; font-size: 0.85rem; margin-top: 8px; }
+.muted { color: var(--muted); }
