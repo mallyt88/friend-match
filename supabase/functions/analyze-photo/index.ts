@@ -41,7 +41,8 @@ Deno.serve(async (req) => {
     const { photoId } = await req.json();
     if (!photoId) return new Response(JSON.stringify({ error: "photoId required" }), { status: 400, headers: corsHeaders });
 
-    const { data: photo } = await admin.from("photos").select("*").eq("id", photoId).maybeSingle();
+    const { data: photo, error: photoErr } = await admin.from("photos").select("*").eq("id", photoId).maybeSingle();
+    if (photoErr) return new Response(JSON.stringify({ error: "db error", detail: photoErr.message }), { status: 500, headers: corsHeaders });
     if (!photo) return new Response(JSON.stringify({ error: "photo not found" }), { status: 404, headers: corsHeaders });
 
     const { data: fileBlob, error: downloadErr } = await admin.storage.from("photos").download(photo.storage_path);
