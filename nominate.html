@@ -14,7 +14,7 @@
 <main>
   <div class="card">
     <h2>Recommend a friend</h2>
-    <p class="notice">Nothing here goes live until your friend personally reviews and approves it. Fill in what you know — they'll be able to edit anything before accepting.</p>
+    <p class="notice">This goes live in the pool right away — only nominate people who've already said it's okay. They can personalize or edit their own entry any time using a link you can send them (optional, not required).</p>
 
     <label for="nickname">Their nickname</label>
     <input type="text" id="nickname" />
@@ -51,20 +51,20 @@
 
     <label>Optional: a photo of them</label>
     <input type="file" id="photoInput" accept="image/*" />
-    <p class="hint">They'll be asked to keep or replace this before anything goes live. Auto-deleted after 90 days either way.</p>
+    <p class="hint">Auto-deleted after 90 days, along with any AI guesses made from it.</p>
 
-    <button class="primary" id="submitBtn">Create draft + get approval link</button>
+    <button class="primary" id="submitBtn">Add them to the pool</button>
     <p class="error" id="submitError"></p>
   </div>
 
   <div class="card" id="linkCard" style="display:none;">
-    <h3>Send this link to your friend</h3>
+    <h3>They're live! Optional: send them this link</h3>
     <input type="text" id="approvalLink" readonly onclick="this.select()" />
-    <p class="hint">They'll need to approve it before it's visible to anyone or used for matching. If they never respond, this draft (and any photo) is deleted automatically after 90 days.</p>
+    <p class="hint">Only needed if they want to personalize or take over editing their own entry — not required for them to show up or be matched.</p>
   </div>
 
   <div class="card">
-    <h3>Your pending nominations</h3>
+    <h3>People you've added</h3>
     <div id="myNominations"></div>
   </div>
 </main>

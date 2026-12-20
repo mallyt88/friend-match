@@ -87,27 +87,29 @@ create policy "members_update" on members for update using (auth.uid() = id);
 
 create policy "profiles_select" on profiles for select using (auth.uid() is not null);
 create policy "profiles_insert" on profiles for insert with check (auth.uid() is not null and created_by = auth.uid());
--- A pending_approval row can also be updated/deleted by whoever holds its approve_code
--- link (the nominated friend, before they have any owner_id/created_by claim on it).
--- The approve_code itself (a random 16-byte token) is the real gate here -- this app
--- intentionally favors low friction over hardened security for a trusted friend group.
+-- A nominated profile with no owner yet (owner_id is null) can also be updated/deleted
+-- by whoever holds its approve_code link -- the nominated friend, claiming/personalizing
+-- it for the first time. The approve_code itself (a random 16-byte token) is the real
+-- gate here -- this app intentionally favors low friction over hardened security for a
+-- trusted friend group. Nominated profiles go live immediately (no required approval);
+-- the link is only for the subject to optionally take ownership and edit their entry.
 create policy "profiles_update" on profiles for update using (
-  auth.uid() is not null and (created_by = auth.uid() or owner_id = auth.uid() or status = 'pending_approval')
+  auth.uid() is not null and (created_by = auth.uid() or owner_id = auth.uid() or owner_id is null)
 );
 create policy "profiles_delete" on profiles for delete using (
-  auth.uid() is not null and (created_by = auth.uid() or owner_id = auth.uid() or status = 'pending_approval')
+  auth.uid() is not null and (created_by = auth.uid() or owner_id = auth.uid() or owner_id is null)
 );
 
 create policy "profile_tags_select" on profile_tags for select using (auth.uid() is not null);
 create policy "profile_tags_write" on profile_tags for all using (
   auth.uid() is not null and exists (
     select 1 from profiles p where p.id = profile_tags.profile_id
-      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.status = 'pending_approval')
+      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.owner_id is null)
   )
 ) with check (
   auth.uid() is not null and exists (
     select 1 from profiles p where p.id = profile_tags.profile_id
-      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.status = 'pending_approval')
+      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.owner_id is null)
   )
 );
 
@@ -115,12 +117,12 @@ create policy "photos_select" on photos for select using (auth.uid() is not null
 create policy "photos_write" on photos for all using (
   auth.uid() is not null and exists (
     select 1 from profiles p where p.id = photos.profile_id
-      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.status = 'pending_approval')
+      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.owner_id is null)
   )
 ) with check (
   auth.uid() is not null and exists (
     select 1 from profiles p where p.id = photos.profile_id
-      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.status = 'pending_approval')
+      and (p.created_by = auth.uid() or p.owner_id = auth.uid() or p.owner_id is null)
   )
 );
 

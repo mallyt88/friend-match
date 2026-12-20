@@ -34,10 +34,10 @@ document.getElementById("continueBtn").onclick = async () => {
   await supabase.from("members").upsert({ id: session.user.id, display_name: displayName });
 
   const { data: profile, error: lookupErr } = await supabase
-    .from("profiles").select("*").eq("approve_code", code).eq("status", "pending_approval").maybeSingle();
+    .from("profiles").select("*").eq("approve_code", code).is("owner_id", null).maybeSingle();
 
   if (lookupErr || !profile) {
-    document.getElementById("nameGate").innerHTML = "<p class='error'>This link is invalid or has already been used.</p>";
+    document.getElementById("nameGate").innerHTML = "<p class='error'>This link is invalid, or this profile has already been personalized by someone.</p>";
     return;
   }
   draft = profile;
@@ -71,8 +71,8 @@ async function showReviewForm() {
 
   const { data: photos } = await supabase.from("photos").select("*").eq("profile_id", draft.id);
   document.getElementById("currentPhoto").textContent = photos?.length
-    ? "A draft photo was included. Uploading a new one below will replace it."
-    : "No photo was included yet. You can add one below (optional).";
+    ? "A photo was already added for you. Uploading a new one below will replace it."
+    : "No photo yet. You can add one below (optional).";
 }
 
 function drawLifestyle() {
@@ -166,9 +166,9 @@ document.getElementById("approveBtn").onclick = async () => {
 };
 
 document.getElementById("declineBtn").onclick = async () => {
-  if (!confirm("This will permanently delete the draft your friend created, including any photo. Continue?")) return;
+  if (!confirm("This will permanently delete this profile from the pool, including any photo. Continue?")) return;
   const { data: photos } = await supabase.from("photos").select("storage_path").eq("profile_id", draft.id);
   for (const p of photos ?? []) await supabase.storage.from("photos").remove([p.storage_path]);
   await supabase.from("profiles").delete().eq("id", draft.id);
-  document.getElementById("reviewForm").innerHTML = "<p>Done — that draft has been removed.</p>";
+  document.getElementById("reviewForm").innerHTML = "<p>Done — you've been removed from the pool.</p>";
 };

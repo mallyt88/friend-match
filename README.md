@@ -1,10 +1,11 @@
 # Friend Match
 
 A small, just-for-fun matchmaking pool for a closed friend group. People fill in their
-own preferences, or a friend fills in a draft on their behalf — but nothing goes live
-until the actual person reviews and approves it. Ask "who's my best match?" to get a
-score out of 10 (no breakdown shown) and, if someone nominated the match, that friend's
-name as a go-between.
+own preferences, or a friend fills one in on their behalf — nominated profiles go live
+immediately (only nominate people who've already said it's okay), and the nominated
+person can optionally personalize or take over editing their own entry later via a link.
+Ask "who's my best match?" to get a score out of 10 (no breakdown shown) and, if someone
+nominated the match, that friend's name as a go-between.
 
 This is a hobby project for a trusted group, not a public product — it deliberately
 favors low friction (no passwords, a single shared invite code) over hardened security.
@@ -82,9 +83,10 @@ Then in the GitHub repo: **Settings → Pages → Source: Deploy from branch →
 ## Trying it out
 
 1. Open the Pages URL, enter your name and the invite code.
-2. Fill in **My profile** (or go to **Recommend a friend** to draft one for someone else).
-3. If you nominated a friend, copy the approval link it gives you and send it to them —
-   their profile won't be visible or scored until they approve it there.
+2. Fill in **My profile** (or go to **Recommend a friend** to add one for someone else —
+   they go live immediately, so only nominate people who've already agreed to it).
+3. Optional: copy the personalize link a nomination gives you and send it to them so they
+   can edit their own entry — not required for them to appear or be matched.
 4. Upload a photo from **My profile** to see the AI's tentative guess-tags; confirm or
    remove each one (only confirmed tags count toward matching).
 5. Click **Who's my best match?** to get a score.
@@ -93,8 +95,11 @@ Then in the GitHub repo: **Settings → Pages → Source: Deploy from branch →
 
 - The invite code is shared and not single-use — anyone who has it can join.
 - Row Level Security is deliberately permissive: any logged-in member can read any
-  profile's data, including another pending draft's `approve_code`. The friction-saving
+  profile's data, including an unclaimed profile's `approve_code`. The friction-saving
   trade-off here is real — don't use this for anything beyond a small trusted group.
-- There's no email/SMS delivery — approval links must be copied and sent manually.
+- Nominated profiles go live immediately with no required confirmation step — this
+  only makes sense because it's a closed group where consent happens socially before
+  someone's added, not because the app verifies it.
+- There's no email/SMS delivery — personalize links must be copied and sent manually.
 - AI photo guesses and the LLM nuance score are inherently approximate; treat them as
   playful, not authoritative.

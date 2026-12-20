@@ -26,7 +26,7 @@ document.getElementById("submitBtn").onclick = async () => {
 
   const { data: draft, error } = await supabase.from("profiles").insert({
     nickname, age, gender, gender_preference: genderPreference, bio,
-    status: "pending_approval",
+    status: "active",
     created_by: session.user.id
   }).select().single();
 
@@ -44,7 +44,8 @@ document.getElementById("submitBtn").onclick = async () => {
     const path = `${draft.id}/${crypto.randomUUID()}.${photoFile.name.split(".").pop()}`;
     const { error: uploadErr } = await supabase.storage.from("photos").upload(path, photoFile);
     if (!uploadErr) {
-      await supabase.from("photos").insert({ profile_id: draft.id, storage_path: path });
+      const { data: photoRow } = await supabase.from("photos").insert({ profile_id: draft.id, storage_path: path }).select().single();
+      if (photoRow) await supabase.functions.invoke("analyze-photo", { body: { photoId: photoRow.id } });
     }
   }
 
@@ -59,7 +60,7 @@ async function loadMyNominations() {
   const container = document.getElementById("myNominations");
   const { data } = await supabase
     .from("profiles")
-    .select("id, nickname, status, approve_code")
+    .select("id, nickname, owner_id, approve_code")
     .eq("created_by", session.user.id)
     .order("created_at", { ascending: false });
 
@@ -71,9 +72,10 @@ async function loadMyNominations() {
   container.innerHTML = data.map(p => {
     const link = `${window.location.origin}${window.location.pathname.replace("nominate.html", "approve.html")}?code=${p.approve_code}`;
     return `<div style="margin-bottom:10px;">
-      <strong>${p.nickname}</strong> —
-      <span class="${p.status === 'active' ? '' : 'muted'}">${p.status === 'active' ? 'approved & live' : 'waiting on their approval'}</span>
-      ${p.status === 'active' ? '' : `<br/><input type="text" readonly value="${link}" onclick="this.select()" style="margin-top:4px;" />`}
+      <strong>${p.nickname}</strong> — <span class="muted">live in the pool</span>
+      ${p.owner_id
+        ? `<span class="muted"> · they've personalized their own entry</span>`
+        : `<br/><span class="hint">Not personalized yet — optional link to send them: </span><input type="text" readonly value="${link}" onclick="this.select()" style="margin-top:4px;" />`}
     </div>`;
   }).join("");
 }
