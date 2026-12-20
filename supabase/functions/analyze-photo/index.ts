@@ -12,6 +12,15 @@ const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
+// Browsers calling this function cross-origin (from GitHub Pages, not from
+// Supabase itself) need these CORS headers, plus a handled OPTIONS preflight,
+// or the request never leaves the browser at all.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
+
 const GUESS_PROMPT = `You will be shown a single photo of a person for a casual, playful friend-group
 matchmaking app. Produce up to 5 short, tentative guesses about them that could help a friend find
 common ground -- things like a probable hobby/interest (e.g. "may enjoy hiking", "possibly has a dog"),
@@ -22,19 +31,22 @@ income, or any other sensitive/protected characteristic. Every guess must be phr
 Respond with ONLY a JSON array of strings, nothing else. Example: ["appears to enjoy the outdoors", "possibly has a pet"]`;
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
   try {
     if (!ANTHROPIC_API_KEY) {
-      return new Response(JSON.stringify({ error: "ANTHROPIC_API_KEY not configured" }), { status: 200 });
+      return new Response(JSON.stringify({ error: "ANTHROPIC_API_KEY not configured" }), { status: 200, headers: corsHeaders });
     }
     const { photoId } = await req.json();
-    if (!photoId) return new Response(JSON.stringify({ error: "photoId required" }), { status: 400 });
+    if (!photoId) return new Response(JSON.stringify({ error: "photoId required" }), { status: 400, headers: corsHeaders });
 
     const { data: photo } = await admin.from("photos").select("*").eq("id", photoId).maybeSingle();
-    if (!photo) return new Response(JSON.stringify({ error: "photo not found" }), { status: 404 });
+    if (!photo) return new Response(JSON.stringify({ error: "photo not found" }), { status: 404, headers: corsHeaders });
 
     const { data: fileBlob, error: downloadErr } = await admin.storage.from("photos").download(photo.storage_path);
     if (downloadErr || !fileBlob) {
-      return new Response(JSON.stringify({ error: "could not download photo" }), { status: 500 });
+      return new Response(JSON.stringify({ error: "could not download photo" }), { status: 500, headers: corsHeaders });
     }
 
     const arrayBuffer = await fileBlob.arrayBuffer();
@@ -77,8 +89,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    return new Response(JSON.stringify({ guesses }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ guesses }), { status: 200, headers: { ...corsHeaders, "content-type": "application/json" } });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: corsHeaders });
   }
 });

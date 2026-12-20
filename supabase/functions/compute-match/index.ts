@@ -13,6 +13,15 @@ const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
+// Browsers calling this function cross-origin (from GitHub Pages, not from
+// Supabase itself) need these CORS headers, plus a handled OPTIONS preflight,
+// or the request never leaves the browser at all.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
+
 function jaccard(a: string[], b: string[]) {
   const setA = new Set(a), setB = new Set(b);
   if (setA.size === 0 && setB.size === 0) return 0;
@@ -103,18 +112,21 @@ ${describe(cand, candTags)}`;
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
   try {
     const { userId } = await req.json();
-    if (!userId) return new Response(JSON.stringify({ error: "userId required" }), { status: 400 });
+    if (!userId) return new Response(JSON.stringify({ error: "userId required" }), { status: 400, headers: corsHeaders });
 
     const { data: me } = await admin.from("profiles").select("*").eq("owner_id", userId).eq("status", "active").maybeSingle();
-    if (!me) return new Response(JSON.stringify({ match: null, reason: "Create your profile first." }), { status: 200 });
+    if (!me) return new Response(JSON.stringify({ match: null, reason: "Create your profile first." }), { status: 200, headers: corsHeaders });
 
     const { data: meTags } = await admin.from("profile_tags").select("*").eq("profile_id", me.id);
 
     const { data: candidates } = await admin.from("profiles").select("*").eq("status", "active").neq("id", me.id);
     if (!candidates?.length) {
-      return new Response(JSON.stringify({ match: null, reason: "No one else has joined yet." }), { status: 200 });
+      return new Response(JSON.stringify({ match: null, reason: "No one else has joined yet." }), { status: 200, headers: corsHeaders });
     }
 
     const eligible = [];
@@ -126,7 +138,7 @@ Deno.serve(async (req) => {
     }
 
     if (!eligible.length) {
-      return new Response(JSON.stringify({ match: null, reason: "No eligible matches right now (everyone remaining hits a dealbreaker)." }), { status: 200 });
+      return new Response(JSON.stringify({ match: null, reason: "No eligible matches right now (everyone remaining hits a dealbreaker)." }), { status: 200, headers: corsHeaders });
     }
 
     eligible.sort((a, b) => b.ruleScore - a.ruleScore);
@@ -158,8 +170,8 @@ Deno.serve(async (req) => {
         photoPath: photos?.[0]?.storage_path ?? null,
         nominatorName
       }
-    }), { status: 200, headers: { "content-type": "application/json" } });
+    }), { status: 200, headers: { ...corsHeaders, "content-type": "application/json" } });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: corsHeaders });
   }
 });
