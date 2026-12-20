@@ -75,6 +75,9 @@ Deno.serve(async (req) => {
     });
 
     const json = await res.json();
+    if (!res.ok) {
+      return new Response(JSON.stringify({ error: "anthropic api error", status: res.status, detail: json }), { status: 500, headers: corsHeaders });
+    }
     const text = json?.content?.[0]?.text?.trim() ?? "[]";
     let guesses: string[] = [];
     try {
@@ -83,6 +86,10 @@ Deno.serve(async (req) => {
       guesses = [];
     }
     guesses = guesses.filter(g => typeof g === "string").slice(0, 5);
+    if (!guesses.length) {
+      // Temporary debug info so we can see what Claude actually returned.
+      return new Response(JSON.stringify({ guesses: [], debug_raw_text: text }), { status: 200, headers: { ...corsHeaders, "content-type": "application/json" } });
+    }
 
     if (guesses.length) {
       await admin.from("photo_guesses").insert(
