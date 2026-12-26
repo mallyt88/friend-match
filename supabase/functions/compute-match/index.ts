@@ -1,9 +1,11 @@
 // Edge Function: compute-match
 // Given { userId }, finds that person's best eligible match using a hybrid model:
 // hard dealbreaker filters -> rule-based tag-overlap score -> an LLM "nuance" pass
-// on the top few candidates -> blended final score. Never returns the breakdown,
-// only the final number (and, if the matched profile was originally nominated by
-// a friend rather than self-registered, that friend's name as a go-between).
+// on the top few candidates -> blended final score. Pairs nominated by the same
+// person (including a candidate the asker nominated themselves) are heavily
+// suppressed, not excluded outright. Never returns the breakdown, only the final
+// number (and, if the matched profile was originally nominated by a friend rather
+// than self-registered, that friend's name as a go-between).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -44,6 +46,9 @@ function ruleBasedScore(me: any, meTags: any[], cand: any, candTags: any[]) {
   return Math.max(0, raw - agePenalty * 2);
 }
 
+// Dealbreakers are a separate question from self-description: a 'dealbreaker' tag
+// means "I require this in a match", checked against the OTHER person's own
+// 'lifestyle' self-description tags -- not a flag reused on their own traits.
 function violatesDealbreakers(me: any, meTags: any[], cand: any, candTags: any[]) {
   if (cand.age < me.min_age || cand.age > me.max_age) return true;
   if (me.age < cand.min_age || me.age > cand.max_age) return true;
@@ -51,16 +56,30 @@ function violatesDealbreakers(me: any, meTags: any[], cand: any, candTags: any[]
   if (!genderPrefMatches(me.gender_preference, cand.gender)) return true;
   if (!genderPrefMatches(cand.gender_preference, me.gender)) return true;
 
-  const myDealbreakers = meTags.filter((t: any) => t.category === "lifestyle" && t.is_dealbreaker).map((t: any) => t.tag);
+  const myRequirements = tagsByCategory(meTags, "dealbreaker");
   const candLifestyle = new Set(tagsByCategory(candTags, "lifestyle"));
-  for (const db of myDealbreakers) {
-    if (!candLifestyle.has(db)) return true;
+  for (const req of myRequirements) {
+    if (!candLifestyle.has(req)) return true;
   }
-  const candDealbreakers = candTags.filter((t: any) => t.category === "lifestyle" && t.is_dealbreaker).map((t: any) => t.tag);
+  const candRequirements = tagsByCategory(candTags, "dealbreaker");
   const myLifestyle = new Set(tagsByCategory(meTags, "lifestyle"));
-  for (const db of candDealbreakers) {
-    if (!myLifestyle.has(db)) return true;
+  for (const req of candRequirements) {
+    if (!myLifestyle.has(req)) return true;
   }
+  return false;
+}
+
+// If two candidates were filed in by the same nominator (including the asker
+// nominating someone themselves), heavily suppress that pair's score rather than
+// excluding it outright -- still possible if nothing else is eligible, just unlikely
+// to surface. Applied before the top-N cut so it also affects which candidates get
+// the (costlier) LLM nuance pass, not just the final displayed number.
+const SAME_NOMINATOR_DAMPING = 0.15;
+
+function sameNominator(askerUserId: string, me: any, cand: any) {
+  if (!cand.created_by) return false;
+  if (cand.created_by === askerUserId) return true; // asker nominated this candidate themselves
+  if (me.created_by && me.created_by === cand.created_by) return true; // shared nominator
   return false;
 }
 
@@ -133,8 +152,10 @@ Deno.serve(async (req) => {
     for (const cand of candidates) {
       const { data: candTags } = await admin.from("profile_tags").select("*").eq("profile_id", cand.id);
       if (violatesDealbreakers(me, meTags ?? [], cand, candTags ?? [])) continue;
-      const ruleScore = ruleBasedScore(me, meTags ?? [], cand, candTags ?? []);
-      eligible.push({ cand, candTags: candTags ?? [], ruleScore });
+      let ruleScore = ruleBasedScore(me, meTags ?? [], cand, candTags ?? []);
+      const damped = sameNominator(userId, me, cand);
+      if (damped) ruleScore *= SAME_NOMINATOR_DAMPING;
+      eligible.push({ cand, candTags: candTags ?? [], ruleScore, damped });
     }
 
     if (!eligible.length) {
@@ -147,7 +168,8 @@ Deno.serve(async (req) => {
     let best = null;
     for (const entry of topCandidates) {
       const nuance = await llmNuanceScore(me, meTags ?? [], entry.cand, entry.candTags);
-      const final = nuance !== null ? entry.ruleScore * 0.6 + nuance * 0.4 : entry.ruleScore;
+      let final = nuance !== null ? entry.ruleScore * 0.6 + nuance * 0.4 : entry.ruleScore;
+      if (entry.damped) final *= SAME_NOMINATOR_DAMPING; // also damp the nuance contribution
       const clamped = Math.max(0, Math.min(10, final));
       if (!best || clamped > best.score) best = { cand: entry.cand, score: clamped };
     }

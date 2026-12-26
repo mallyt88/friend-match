@@ -37,9 +37,12 @@ create table profiles (
 create table profile_tags (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references profiles(id) on delete cascade,
-  category text not null check (category in ('interest','value','lifestyle')),
+  -- 'interest'/'value'/'lifestyle' describe the profile owner; 'dealbreaker' rows use
+  -- the same lifestyle vocabulary but mean "I require this in a match" -- a separate
+  -- question from "this describes me", not a flag on the self-description tags.
+  category text not null check (category in ('interest','value','lifestyle','dealbreaker')),
   tag text not null,
-  is_dealbreaker boolean not null default false
+  is_dealbreaker boolean not null default false -- unused; kept for compatibility, see 'dealbreaker' category above
 );
 
 create table photos (

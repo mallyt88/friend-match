@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession, renderNav, tagChipPicker, TAG_PROMPTERS } from "./app.js";
+import { requireSession, renderNav, tagChipPicker } from "./app.js";
 
 const session = await requireSession();
 if (!session) throw new Error("no session");
@@ -42,49 +42,16 @@ const valuePicker = tagChipPicker(
   document.getElementById("valueChips"), "value",
   existingTags.filter(t => t.category === "value").map(t => t.tag)
 );
-
-// Lifestyle chips need a per-tag "dealbreaker" flag, so handled separately.
-const lifestyleDealbreakers = new Set(
-  existingTags.filter(t => t.category === "lifestyle" && t.is_dealbreaker).map(t => t.tag)
+const lifestylePicker = tagChipPicker(
+  document.getElementById("lifestyleChips"), "lifestyle",
+  existingTags.filter(t => t.category === "lifestyle").map(t => t.tag)
 );
-const lifestyleChosen = new Set(existingTags.filter(t => t.category === "lifestyle").map(t => t.tag));
-const lifestyleContainer = document.getElementById("lifestyleChips");
-
-function drawLifestyle() {
-  lifestyleContainer.innerHTML = "";
-  TAG_PROMPTERS.lifestyle.forEach(tag => {
-    const wrap = document.createElement("span");
-    wrap.style.display = "inline-flex";
-    wrap.style.alignItems = "center";
-    wrap.style.marginRight = "6px";
-    wrap.style.marginTop = "6px";
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip" + (lifestyleChosen.has(tag) ? " chip-selected" : "");
-    btn.textContent = tag;
-    btn.onclick = () => {
-      lifestyleChosen.has(tag) ? lifestyleChosen.delete(tag) : lifestyleChosen.add(tag);
-      if (!lifestyleChosen.has(tag)) lifestyleDealbreakers.delete(tag);
-      drawLifestyle();
-    };
-
-    const flag = document.createElement("span");
-    flag.className = "dealbreaker-toggle" + (lifestyleDealbreakers.has(tag) ? " on" : "");
-    flag.textContent = "⚑";
-    flag.title = "Mark as a dealbreaker";
-    flag.onclick = () => {
-      if (!lifestyleChosen.has(tag)) return;
-      lifestyleDealbreakers.has(tag) ? lifestyleDealbreakers.delete(tag) : lifestyleDealbreakers.add(tag);
-      drawLifestyle();
-    };
-
-    wrap.appendChild(btn);
-    wrap.appendChild(flag);
-    lifestyleContainer.appendChild(wrap);
-  });
-}
-drawLifestyle();
+// Separate question from the lifestyle picker above: these use the same
+// vocabulary but mean "a match must have this", not "this describes me".
+const dealbreakerPicker = tagChipPicker(
+  document.getElementById("dealbreakerChips"), "lifestyle",
+  existingTags.filter(t => t.category === "dealbreaker").map(t => t.tag)
+);
 
 document.getElementById("saveBtn").onclick = async () => {
   saveError.textContent = "";
@@ -124,11 +91,10 @@ document.getElementById("saveBtn").onclick = async () => {
   // Replace this profile's tags wholesale with the current selections.
   await supabase.from("profile_tags").delete().eq("profile_id", profileId);
   const rows = [
-    ...interestPicker.getSelected().map(tag => ({ profile_id: profileId, category: "interest", tag, is_dealbreaker: false })),
-    ...valuePicker.getSelected().map(tag => ({ profile_id: profileId, category: "value", tag, is_dealbreaker: false })),
-    ...Array.from(lifestyleChosen).map(tag => ({
-      profile_id: profileId, category: "lifestyle", tag, is_dealbreaker: lifestyleDealbreakers.has(tag)
-    }))
+    ...interestPicker.getSelected().map(tag => ({ profile_id: profileId, category: "interest", tag })),
+    ...valuePicker.getSelected().map(tag => ({ profile_id: profileId, category: "value", tag })),
+    ...lifestylePicker.getSelected().map(tag => ({ profile_id: profileId, category: "lifestyle", tag })),
+    ...dealbreakerPicker.getSelected().map(tag => ({ profile_id: profileId, category: "dealbreaker", tag }))
   ];
   if (rows.length) await supabase.from("profile_tags").insert(rows);
 

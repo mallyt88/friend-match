@@ -41,20 +41,28 @@
     <label for="bio">A couple lines about you</label>
     <textarea id="bio" placeholder="Tell future matches something real..."></textarea>
 
-    <label>Dealbreaker: acceptable age range for a match</label>
-    <div style="display:flex; gap:10px;">
-      <input type="number" id="minAge" min="18" max="120" placeholder="Min age" />
-      <input type="number" id="maxAge" min="18" max="120" placeholder="Max age" />
-    </div>
-
     <label>Interests</label>
     <div id="interestChips"></div>
 
     <label>Values</label>
     <div id="valueChips"></div>
 
-    <label>Lifestyle (click the ⚑ next to any that are dealbreakers for you)</label>
+    <label>Lifestyle — about you</label>
     <div id="lifestyleChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Your match must-haves</h2>
+    <p class="notice">These are requirements, not a description of you — pick anything a match absolutely must have. Any candidate missing one of these is skipped entirely, never just scored lower.</p>
+
+    <label>Acceptable age range for a match</label>
+    <div style="display:flex; gap:10px;">
+      <input type="number" id="minAge" min="18" max="120" placeholder="Min age" />
+      <input type="number" id="maxAge" min="18" max="120" placeholder="Max age" />
+    </div>
+
+    <label>Lifestyle a match must have</label>
+    <div id="dealbreakerChips"></div>
 
     <button class="primary" id="saveBtn">Save profile</button>
     <p class="error" id="saveError"></p>

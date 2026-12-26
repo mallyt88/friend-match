@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { tagChipPicker, TAG_PROMPTERS } from "./app.js";
+import { tagChipPicker } from "./app.js";
 
 const params = new URLSearchParams(window.location.search);
 const code = params.get("code");
@@ -11,9 +11,7 @@ if (!code) {
 
 let session;
 let draft;
-let interestPicker, valuePicker;
-const lifestyleDealbreakers = new Set();
-const lifestyleChosen = new Set();
+let interestPicker, valuePicker, lifestylePicker, dealbreakerPicker;
 
 document.getElementById("continueBtn").onclick = async () => {
   const displayName = document.getElementById("displayName").value.trim();
@@ -47,6 +45,7 @@ document.getElementById("continueBtn").onclick = async () => {
 async function showReviewForm() {
   document.getElementById("nameGate").style.display = "none";
   document.getElementById("reviewForm").style.display = "block";
+  document.getElementById("dealbreakersCard").style.display = "block";
 
   document.getElementById("nickname").value = draft.nickname;
   document.getElementById("age").value = draft.age;
@@ -62,52 +61,15 @@ async function showReviewForm() {
     (tags ?? []).filter(t => t.category === "interest").map(t => t.tag));
   valuePicker = tagChipPicker(document.getElementById("valueChips"), "value",
     (tags ?? []).filter(t => t.category === "value").map(t => t.tag));
-
-  (tags ?? []).filter(t => t.category === "lifestyle").forEach(t => {
-    lifestyleChosen.add(t.tag);
-    if (t.is_dealbreaker) lifestyleDealbreakers.add(t.tag);
-  });
-  drawLifestyle();
+  lifestylePicker = tagChipPicker(document.getElementById("lifestyleChips"), "lifestyle",
+    (tags ?? []).filter(t => t.category === "lifestyle").map(t => t.tag));
+  dealbreakerPicker = tagChipPicker(document.getElementById("dealbreakerChips"), "lifestyle",
+    (tags ?? []).filter(t => t.category === "dealbreaker").map(t => t.tag));
 
   const { data: photos } = await supabase.from("photos").select("*").eq("profile_id", draft.id);
   document.getElementById("currentPhoto").textContent = photos?.length
     ? "A photo was already added for you. Uploading a new one below will replace it."
     : "No photo yet. You can add one below (optional).";
-}
-
-function drawLifestyle() {
-  const container = document.getElementById("lifestyleChips");
-  container.innerHTML = "";
-  TAG_PROMPTERS.lifestyle.forEach(tag => {
-    const wrap = document.createElement("span");
-    wrap.style.display = "inline-flex";
-    wrap.style.alignItems = "center";
-    wrap.style.marginRight = "6px";
-    wrap.style.marginTop = "6px";
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip" + (lifestyleChosen.has(tag) ? " chip-selected" : "");
-    btn.textContent = tag;
-    btn.onclick = () => {
-      lifestyleChosen.has(tag) ? lifestyleChosen.delete(tag) : lifestyleChosen.add(tag);
-      if (!lifestyleChosen.has(tag)) lifestyleDealbreakers.delete(tag);
-      drawLifestyle();
-    };
-
-    const flag = document.createElement("span");
-    flag.className = "dealbreaker-toggle" + (lifestyleDealbreakers.has(tag) ? " on" : "");
-    flag.textContent = "⚑";
-    flag.onclick = () => {
-      if (!lifestyleChosen.has(tag)) return;
-      lifestyleDealbreakers.has(tag) ? lifestyleDealbreakers.delete(tag) : lifestyleDealbreakers.add(tag);
-      drawLifestyle();
-    };
-
-    wrap.appendChild(btn);
-    wrap.appendChild(flag);
-    container.appendChild(wrap);
-  });
 }
 
 document.getElementById("approveBtn").onclick = async () => {
@@ -138,11 +100,10 @@ document.getElementById("approveBtn").onclick = async () => {
 
   await supabase.from("profile_tags").delete().eq("profile_id", draft.id);
   const rows = [
-    ...interestPicker.getSelected().map(tag => ({ profile_id: draft.id, category: "interest", tag, is_dealbreaker: false })),
-    ...valuePicker.getSelected().map(tag => ({ profile_id: draft.id, category: "value", tag, is_dealbreaker: false })),
-    ...Array.from(lifestyleChosen).map(tag => ({
-      profile_id: draft.id, category: "lifestyle", tag, is_dealbreaker: lifestyleDealbreakers.has(tag)
-    }))
+    ...interestPicker.getSelected().map(tag => ({ profile_id: draft.id, category: "interest", tag })),
+    ...valuePicker.getSelected().map(tag => ({ profile_id: draft.id, category: "value", tag })),
+    ...lifestylePicker.getSelected().map(tag => ({ profile_id: draft.id, category: "lifestyle", tag })),
+    ...dealbreakerPicker.getSelected().map(tag => ({ profile_id: draft.id, category: "dealbreaker", tag }))
   ];
   if (rows.length) await supabase.from("profile_tags").insert(rows);
 
@@ -162,6 +123,7 @@ document.getElementById("approveBtn").onclick = async () => {
     }
   }
 
+  document.getElementById("dealbreakersCard").style.display = "none";
   document.getElementById("reviewForm").innerHTML = `<h2>You're in! 🎉</h2><p>Your profile is now live in the pool. You can edit it any time from <a href="profile.html">My profile</a>.</p>`;
 };
 
@@ -170,5 +132,6 @@ document.getElementById("declineBtn").onclick = async () => {
   const { data: photos } = await supabase.from("photos").select("storage_path").eq("profile_id", draft.id);
   for (const p of photos ?? []) await supabase.storage.from("photos").remove([p.storage_path]);
   await supabase.from("profiles").delete().eq("id", draft.id);
+  document.getElementById("dealbreakersCard").style.display = "none";
   document.getElementById("reviewForm").innerHTML = "<p>Done — you've been removed from the pool.</p>";
 };

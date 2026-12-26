@@ -89,7 +89,24 @@ Then in the GitHub repo: **Settings → Pages → Source: Deploy from branch →
    can edit their own entry — not required for them to appear or be matched.
 4. Upload a photo from **My profile** to see the AI's tentative guess-tags; confirm or
    remove each one (only confirmed tags count toward matching).
-5. Click **Who's my best match?** to get a score.
+5. Fill in **Your match must-haves** (separate from the "about you" tags above) — an
+   age range and any lifestyle traits a match absolutely must have.
+6. Click **Who's my best match?** to get a score.
+
+## How matching works
+
+- **Dealbreakers vs. self-description.** "Lifestyle" tags describe *you*. "Must-haves"
+  are a completely separate question — requirements for a match, checked against the
+  *other* person's lifestyle tags. A must-have violation (either direction) removes
+  that pair from consideration entirely; it never just lowers a score.
+- **The score itself** (computed server-side in `supabase/functions/compute-match`,
+  never sent to the browser as a breakdown): tag overlap across interests (40%),
+  values (35%), and lifestyle (25%), with an age-gap penalty, blended 60/40 with an
+  LLM "vibe" pass run only on the top 3 rule-based candidates.
+- **Nominator diversity.** Everyone active is in one shared pool regardless of how
+  they joined. But if two candidates were added by the same nominator (including
+  someone you nominated yourself), that pair's score is heavily suppressed — not
+  blocked outright, just made very unlikely to surface as a top match.
 
 ## Known limitations (acceptable for a trusted friend-group hobby project, worth knowing)
 
