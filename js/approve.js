@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { tagChipPicker } from "./app.js";
+import { tagChipPicker, groupedTagChipPicker, LIFESTYLE_GROUPS } from "./app.js";
 
 const params = new URLSearchParams(window.location.search);
 const code = params.get("code");
@@ -61,9 +61,9 @@ async function showReviewForm() {
     (tags ?? []).filter(t => t.category === "interest").map(t => t.tag));
   valuePicker = tagChipPicker(document.getElementById("valueChips"), "value",
     (tags ?? []).filter(t => t.category === "value").map(t => t.tag));
-  lifestylePicker = tagChipPicker(document.getElementById("lifestyleChips"), "lifestyle",
+  lifestylePicker = groupedTagChipPicker(document.getElementById("lifestyleChips"), LIFESTYLE_GROUPS,
     (tags ?? []).filter(t => t.category === "lifestyle").map(t => t.tag));
-  dealbreakerPicker = tagChipPicker(document.getElementById("dealbreakerChips"), "lifestyle",
+  dealbreakerPicker = groupedTagChipPicker(document.getElementById("dealbreakerChips"), LIFESTYLE_GROUPS,
     (tags ?? []).filter(t => t.category === "dealbreaker").map(t => t.tag));
 
   const { data: photos } = await supabase.from("photos").select("*").eq("profile_id", draft.id);

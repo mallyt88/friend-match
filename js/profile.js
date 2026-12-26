@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession, renderNav, tagChipPicker, profileCardHTML } from "./app.js";
+import { requireSession, renderNav, tagChipPicker, groupedTagChipPicker, LIFESTYLE_GROUPS, profileCardHTML } from "./app.js";
 
 const session = await requireSession();
 if (!session) throw new Error("no session");
@@ -42,14 +42,14 @@ const valuePicker = tagChipPicker(
   document.getElementById("valueChips"), "value",
   existingTags.filter(t => t.category === "value").map(t => t.tag)
 );
-const lifestylePicker = tagChipPicker(
-  document.getElementById("lifestyleChips"), "lifestyle",
+const lifestylePicker = groupedTagChipPicker(
+  document.getElementById("lifestyleChips"), LIFESTYLE_GROUPS,
   existingTags.filter(t => t.category === "lifestyle").map(t => t.tag)
 );
 // Separate question from the lifestyle picker above: these use the same
 // vocabulary but mean "a match must have this", not "this describes me".
-const dealbreakerPicker = tagChipPicker(
-  document.getElementById("dealbreakerChips"), "lifestyle",
+const dealbreakerPicker = groupedTagChipPicker(
+  document.getElementById("dealbreakerChips"), LIFESTYLE_GROUPS,
   existingTags.filter(t => t.category === "dealbreaker").map(t => t.tag)
 );
 

@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession, renderNav, tagChipPicker, profileCardHTML, escapeHtml } from "./app.js";
+import { requireSession, renderNav, tagChipPicker, groupedTagChipPicker, LIFESTYLE_GROUPS, profileCardHTML, escapeHtml } from "./app.js";
 
 const session = await requireSession();
 if (!session) throw new Error("no session");
@@ -7,7 +7,7 @@ renderNav("nominate.html");
 
 const interestPicker = tagChipPicker(document.getElementById("interestChips"), "interest");
 const valuePicker = tagChipPicker(document.getElementById("valueChips"), "value");
-const lifestylePicker = tagChipPicker(document.getElementById("lifestyleChips"), "lifestyle");
+const lifestylePicker = groupedTagChipPicker(document.getElementById("lifestyleChips"), LIFESTYLE_GROUPS);
 
 document.getElementById("submitBtn").onclick = async () => {
   const submitError = document.getElementById("submitError");

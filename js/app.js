@@ -11,13 +11,54 @@ export const TAG_PROMPTERS = {
     "Environmentally conscious", "Adventurous", "Homebody",
     "Community-minded", "Financially cautious", "Spontaneous"
   ],
-  lifestyle: [
-    "Smoker", "Non-smoker", "Drinks socially", "Doesn't drink",
+};
+
+// Lifestyle is grouped (unlike interests/values) because the vocabulary covers a lot
+// of ground -- used both for "about you" self-description and, separately, for
+// "match must-haves" (see groupedTagChipPicker). Some broader topics (commitment
+// timeline, communication style) are translated into concrete selectable options
+// here since matching works by exact tag overlap, not an open scale.
+export const LIFESTYLE_GROUPS = {
+  "Relationship intentions": [
+    "Wants marriage", "Not looking for marriage", "Looking for something serious",
+    "Open to casual dating", "Monogamous", "Open to non-monogamy",
+    "Ready to settle down", "Taking it slow"
+  ],
+  "Family & children": [
     "Wants kids", "Doesn't want kids", "Open either way (kids)",
-    "Early bird", "Night owl", "Vegetarian/vegan", "No dietary restriction",
-    "Introvert", "Extrovert"
+    "Already has kids", "Comfortable dating someone with kids"
+  ],
+  "Smoking, drinking & substances": [
+    "Smoker", "Non-smoker", "Vapes", "Doesn't vape",
+    "Drinks socially", "Doesn't drink", "Drug-free", "Occasional recreational drug use"
+  ],
+  "Daily rhythm & fitness": [
+    "Early bird", "Night owl", "Fitness-focused", "Not into fitness",
+    "Very social / big nights out", "Prefers quiet nights in"
+  ],
+  "Religion & beliefs": [
+    "Religious", "Not religious", "Spiritual but not religious",
+    "Faith is central to my life", "Faith is personal, not central",
+    "Open to any partner's beliefs", "Prefers a partner who shares my faith",
+    "Open to a partner converting", "Not open to conversion"
+  ],
+  "Personality & communication": [
+    "Introvert", "Ambivert", "Extrovert",
+    "Direct communicator", "Gentle communicator",
+    "Very affectionate", "Reserved with affection",
+    "Talks it out right away", "Needs space to cool off"
+  ],
+  "Food & diet": ["Vegetarian/vegan", "Halal", "No dietary restriction"],
+  "Pets & animals": ["Has pets", "No pets", "Loves pets", "Not a pet person", "Allergic to pets"],
+  "Career & work lifestyle": [
+    "Career-focused", "Work-life balance focused",
+    "Financially cautious", "Financially spontaneous",
+    "Works long hours", "Standard 9-to-5",
+    "Travels often for work", "Rarely travels for work"
   ]
 };
+
+TAG_PROMPTERS.lifestyle = Object.values(LIFESTYLE_GROUPS).flat();
 
 const NAV_LINKS = [
   { href: "profile.html", label: "My profile" },
@@ -101,6 +142,43 @@ export function tagChipPicker(container, category, preset = []) {
   }
   draw();
   container.appendChild(chipsEl);
+  return {
+    getSelected: () => Array.from(chosen),
+    addCustom: (tag) => { chosen.add(tag); draw(); }
+  };
+}
+
+// Same interface as tagChipPicker, but for a vocabulary split into labeled
+// sub-groups (currently just lifestyle) so a long list stays scannable instead
+// of one unbroken wall of chips.
+export function groupedTagChipPicker(container, groups, preset = []) {
+  const chosen = new Set(preset);
+
+  function draw() {
+    container.innerHTML = "";
+    Object.entries(groups).forEach(([groupLabel, tags]) => {
+      const heading = document.createElement("div");
+      heading.className = "chip-group-label";
+      heading.textContent = groupLabel;
+      container.appendChild(heading);
+
+      const row = document.createElement("div");
+      row.className = "chip-row";
+      tags.forEach(tag => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (chosen.has(tag) ? " chip-selected" : "");
+        btn.textContent = tag;
+        btn.onclick = () => {
+          chosen.has(tag) ? chosen.delete(tag) : chosen.add(tag);
+          draw();
+        };
+        row.appendChild(btn);
+      });
+      container.appendChild(row);
+    });
+  }
+  draw();
   return {
     getSelected: () => Array.from(chosen),
     addCustom: (tag) => { chosen.add(tag); draw(); }

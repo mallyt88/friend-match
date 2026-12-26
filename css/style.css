@@ -128,6 +128,15 @@ textarea { min-height: 80px; resize: vertical; }
   margin-top: 4px;
 }
 
+.chip-group-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 14px;
+}
+
+.chip-group-label:first-child { margin-top: 2px; }
+
 .chip-row {
   display: flex;
   flex-wrap: wrap;
