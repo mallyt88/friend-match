@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession, renderNav, tagChipPicker } from "./app.js";
+import { requireSession, renderNav, tagChipPicker, profileCardHTML } from "./app.js";
 
 const session = await requireSession();
 if (!session) throw new Error("no session");
@@ -53,6 +53,32 @@ const dealbreakerPicker = tagChipPicker(
   existingTags.filter(t => t.category === "dealbreaker").map(t => t.tag)
 );
 
+async function renderMyCard() {
+  const container = document.getElementById("myCard");
+  if (!myProfile) { container.innerHTML = ""; return; }
+
+  const { data: tags } = await supabase.from("profile_tags").select("*").eq("profile_id", myProfile.id)
+    .in("category", ["interest", "value", "lifestyle"]);
+
+  const { data: photos } = await supabase.from("photos").select("storage_path")
+    .eq("profile_id", myProfile.id).order("uploaded_at", { ascending: false }).limit(1);
+
+  let photoUrl = null;
+  if (photos?.length) {
+    const { data: signed } = await supabase.storage.from("photos").createSignedUrl(photos[0].storage_path, 3600);
+    photoUrl = signed?.signedUrl ?? null;
+  }
+
+  container.innerHTML = profileCardHTML({
+    nickname: myProfile.nickname,
+    age: myProfile.age,
+    bio: myProfile.bio,
+    tags: (tags ?? []).map(t => t.tag),
+    photoUrl
+  });
+}
+renderMyCard();
+
 document.getElementById("saveBtn").onclick = async () => {
   saveError.textContent = "";
   const nickname = document.getElementById("nickname").value.trim();
@@ -101,6 +127,7 @@ document.getElementById("saveBtn").onclick = async () => {
   saveError.textContent = "";
   saveError.style.color = "#2a7a2a";
   saveError.textContent = "Saved!";
+  renderMyCard();
 };
 
 // --- Photo upload + AI guess tags ---
@@ -160,4 +187,5 @@ document.getElementById("photoInput").onchange = async (e) => {
   const { error: fnError } = await supabase.functions.invoke("analyze-photo", { body: { photoId: photoRow.id } });
   statusEl.textContent = fnError ? "Uploaded (guess generation unavailable right now)." : "Uploaded!";
   loadGuesses();
+  renderMyCard();
 };

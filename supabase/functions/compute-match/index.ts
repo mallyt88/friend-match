@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
       let final = nuance !== null ? entry.ruleScore * 0.6 + nuance * 0.4 : entry.ruleScore;
       if (entry.damped) final *= SAME_NOMINATOR_DAMPING; // also damp the nuance contribution
       const clamped = Math.max(0, Math.min(10, final));
-      if (!best || clamped > best.score) best = { cand: entry.cand, score: clamped };
+      if (!best || clamped > best.score) best = { cand: entry.cand, candTags: entry.candTags, score: clamped };
     }
 
     const [a, b] = [me.id, best.cand.id].sort();
@@ -185,9 +185,20 @@ Deno.serve(async (req) => {
       nominatorName = nominator?.display_name ?? null;
     }
 
+    // Basic profile info about the match is fine to show (like any dating profile) --
+    // it's specifically the score breakdown/reasoning that's never exposed.
+    const visibleTags = [
+      ...tagsByCategory(best.candTags, "interest"),
+      ...tagsByCategory(best.candTags, "value"),
+      ...tagsByCategory(best.candTags, "lifestyle")
+    ];
+
     return new Response(JSON.stringify({
       match: {
         nickname: best.cand.nickname,
+        age: best.cand.age,
+        bio: best.cand.bio,
+        tags: visibleTags,
         score: best.score,
         photoPath: photos?.[0]?.storage_path ?? null,
         nominatorName

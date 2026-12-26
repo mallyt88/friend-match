@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession, renderNav, tagChipPicker } from "./app.js";
+import { requireSession, renderNav, tagChipPicker, profileCardHTML, escapeHtml } from "./app.js";
 
 const session = await requireSession();
 if (!session) throw new Error("no session");
@@ -60,7 +60,7 @@ async function loadMyNominations() {
   const container = document.getElementById("myNominations");
   const { data } = await supabase
     .from("profiles")
-    .select("id, nickname, owner_id, approve_code")
+    .select("id, nickname, age, bio, owner_id, approve_code")
     .eq("created_by", session.user.id)
     .order("created_at", { ascending: false });
 
@@ -69,14 +69,29 @@ async function loadMyNominations() {
     return;
   }
 
-  container.innerHTML = data.map(p => {
+  const cards = await Promise.all(data.map(async p => {
+    const { data: tags } = await supabase.from("profile_tags").select("tag")
+      .eq("profile_id", p.id).in("category", ["interest", "value", "lifestyle"]);
+    const { data: photos } = await supabase.from("photos").select("storage_path")
+      .eq("profile_id", p.id).order("uploaded_at", { ascending: false }).limit(1);
+
+    let photoUrl = null;
+    if (photos?.length) {
+      const { data: signed } = await supabase.storage.from("photos").createSignedUrl(photos[0].storage_path, 3600);
+      photoUrl = signed?.signedUrl ?? null;
+    }
+
     const link = `${window.location.origin}${window.location.pathname.replace("nominate.html", "approve.html")}?code=${p.approve_code}`;
-    return `<div style="margin-bottom:10px;">
-      <strong>${p.nickname}</strong> — <span class="muted">live in the pool</span>
-      ${p.owner_id
-        ? `<span class="muted"> · they've personalized their own entry</span>`
-        : `<br/><span class="hint">Not personalized yet — optional link to send them: </span><input type="text" readonly value="${link}" onclick="this.select()" style="margin-top:4px;" />`}
-    </div>`;
-  }).join("");
+    const footer = p.owner_id
+      ? `<p class="profile-card-footer">They've personalized their own entry</p>`
+      : `<p class="profile-card-footer">Not personalized yet</p><input type="text" readonly value="${escapeHtml(link)}" onclick="this.select()" style="margin-top:4px; font-size:0.72rem;" />`;
+
+    return profileCardHTML({
+      nickname: p.nickname, age: p.age, bio: p.bio,
+      tags: (tags ?? []).map(t => t.tag), photoUrl, compact: true, footer
+    });
+  }));
+
+  container.innerHTML = cards.join("");
 }
 loadMyNominations();

@@ -49,6 +49,37 @@ export async function getMyDisplayName(userId) {
   return data?.display_name ?? "Someone";
 }
 
+export function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
+
+// Shared profile-card markup used on My profile, the best-match result, and the
+// recommended-friends grid, so all three look and behave the same way.
+export function profileCardHTML({ nickname, age, bio, tags = [], photoUrl, compact = false, footer = "" }) {
+  const photo = photoUrl
+    ? `<img class="profile-card-photo" src="${photoUrl}" alt="${escapeHtml(nickname)}" />`
+    : `<div class="profile-card-photo profile-card-photo-empty">no photo</div>`;
+
+  const shownTags = compact ? tags.slice(0, 3) : tags;
+  const tagList = shownTags.length
+    ? `<div class="profile-card-tags">${shownTags.map(t => `<span class="profile-card-tag">${escapeHtml(t)}</span>`).join("")}</div>`
+    : "";
+
+  return `
+    <div class="profile-card${compact ? " compact" : ""}">
+      <div class="profile-card-media">${photo}</div>
+      <div class="profile-card-body">
+        <div class="profile-card-name">${escapeHtml(nickname)}${age ? `, ${age}` : ""}</div>
+        ${!compact && bio ? `<p class="profile-card-bio">${escapeHtml(bio)}</p>` : ""}
+        ${tagList}
+        ${footer}
+      </div>
+    </div>
+  `;
+}
+
 export function tagChipPicker(container, category, preset = []) {
   const chosen = new Set(preset);
   const chipsEl = document.createElement("div");

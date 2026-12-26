@@ -192,6 +192,89 @@ button.secondary {
 
 button.secondary:hover { background: var(--line); }
 
+/* Profile cards: shared by "My profile", the best-match result, and the
+   recommended-friends grid. Same index-card system as .card, photo-forward. */
+.profile-card {
+  display: flex;
+  gap: 16px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 3px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.profile-card-media { flex-shrink: 0; }
+
+.profile-card-photo {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1.5px solid var(--line);
+  background: var(--folder);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-card-photo-empty {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.profile-card-name {
+  font-family: "Big Shoulders Display", sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.profile-card-bio {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.profile-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.profile-card-tag {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  color: var(--ledger);
+  background: var(--folder);
+}
+
+.profile-card-footer {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Compact variant for grids of many people at once. */
+.profile-card.compact {
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 0;
+}
+
+.profile-card.compact .profile-card-photo { width: 100%; height: 130px; }
+.profile-card.compact .profile-card-name { font-size: 1.05rem; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
 /* The one bold, memorable moment: a match score as a rotated rubber stamp. */
 .score-display {
   font-family: "Big Shoulders Display", sans-serif;
@@ -208,18 +291,6 @@ button.secondary:hover { background: var(--line); }
 }
 
 .score-display span { color: var(--muted); font-family: "Inter", sans-serif; }
-
-.match-card {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-}
-
-.match-card img {
-  width: 96px; height: 96px; border-radius: 4px; object-fit: cover;
-  border: 1.5px solid var(--line);
-  background: var(--folder);
-}
 
 .guess-chip {
   display: inline-flex;
@@ -253,6 +324,8 @@ button.secondary:hover { background: var(--line); }
   nav.site-nav { flex-wrap: wrap; }
   main { padding: 0 14px 48px; margin: 24px auto; }
   .card { padding: 22px 20px 20px 28px; }
+  .profile-card { flex-direction: column; }
+  .profile-card:not(.compact) .profile-card-photo { width: 100%; height: 180px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
